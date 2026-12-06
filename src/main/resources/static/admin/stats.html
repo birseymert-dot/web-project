@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin · Statistics – MealScore</title>
+    <meta name="description" content="Rating statistics.">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍽️</text></svg>">
+    <script>try { var t = localStorage.getItem('mealscore-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+<div id="navbar"></div>
+<div class="admin-layout"><aside class="admin-sidebar" id="admin-sidebar"></aside><main class="admin-main" id="content"><div class="loading"><div class="spinner"></div></div></main></div>
+<div id="toast-root" aria-live="polite"></div>
+<script type="module" src="/js/admin/stats.js"></script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+# MealScore – Backend
+
+University Cafeteria Menu & Meal Rating System — Spring Boot 3 REST API + MySQL 8.
+
+## Running
+
+Requirements: Java 17, Maven, MySQL 8 (or use the H2 profile).
+
+### With MySQL (main setup)
+The `mealscore` database is created automatically. Set the MySQL user with environment variables:
+
+```powershell
+$env:DB_USERNAME="root"; $env:DB_PASSWORD="your-password"
+mvn -DskipTests package
+java -jar target/mealscore-1.0.0.jar
+```
+
+### Without MySQL (H2 in-memory, MySQL mode)
+```powershell
+mvn -DskipTests package
+java -jar target/mealscore-1.0.0.jar --spring.profiles.active=h2
+```
+
+> Note: `mvn spring-boot:run` does not work when the project path contains non-ASCII characters
+> (e.g. `Masaüstü`); use `java -jar` as shown above, or move the project to a path like `C:\dev\mealscore`.
+
+- API: http://localhost:8080/api/...
+- Swagger UI (API documentation & testing): http://localhost:8080/swagger-ui.html
+- Tests: `mvn test`
+
+### Demo data (created on first start)
+| Account | E-mail | Password |
+|---|---|---|
+| Admin | admin@mealscore.edu.tr | Admin12345 |
+| Students (8) | ayse.yilmaz@ogr.mealscore.edu.tr, mehmet.kaya@…, zeynep.arslan@…, ahmet.demir@…, elif.sahin@…, can.ozturk@…, deniz.aydin@…, selin.koc@… | Student123 |
+
+Plus 30 meals, one menu for every day from Monday of last week to Sunday of next week, ~260 ratings on past days,
+and the Turkish meal catalog (`turkish-meals.json`, 156 dishes → `catalog_items`).
+Demo dates are calculated from the current date, so this is done in Java (`DataSeeder`) instead of a static `data.sql`.
+The schema (PK/FK/UNIQUE/CHECK, indexes) is in `src/main/resources/schema.sql`.
+
+## Project structure
+```
+src/main/java/com/mealscore
+├── config/        SecurityConfig, AppConfig (clock), DataSeeder
+├── controller/    REST controllers (admin/ = ADMIN-only endpoints)
+├── dto/           JSON request/response records
+├── entity/        JPA entities: User, Meal, Menu, Rating, CatalogItem
+├── exception/     ApiException + GlobalExceptionHandler (JSON errors)
+├── repository/    Spring Data JPA repositories, aggregate queries (AVG/COUNT)
+├── security/      UserDetails, JSON 401/403 handlers
+├── service/       business rules
+└── util/          Turkish-insensitive search helpers
+src/main/resources/static/   ← frontend (HTML/CSS/JS) goes here
+```
+
+## Frontend
+
+Plain HTML5 + CSS3 + vanilla JavaScript (ES modules, `fetch`), served by Spring Boot from
+`src/main/resources/static/`. Open http://localhost:8080 after starting the backend.
+
+| Page | File | Access |
+|---|---|---|
+| Today's menu | `index.html` | everyone |
+| Weekly menu (prev/next week) | `weekly.html` | everyone |
+| Meal detail + rate & comment | `meal.html?id=&menuId=` | everyone (form for logged-in users) |
+| Top / worst meals | `top.html` | everyone |
+| Search & filter (name, category, allergen-free) | `search.html` | everyone |
+| Login / Register | `login.html`, `register.html` | guests |
+| My ratings (inline edit / delete) | `my-ratings.html` | USER, ADMIN |
+| Admin: meals (catalog autocomplete, TheMealDB), menus, comments, statistics (Chart.js) | `admin/*.html` | ADMIN |
+
+JavaScript: `js/api.js` (fetch wrapper + auth), `js/ui.js` (components: meal card, read-only stars,
+star-rating input, day score badge, distribution bars, toast, autocomplete), `js/layout.js` (navbar,
+dark mode, admin sidebar), `js/pages/*.js` and `js/admin/*.js` (one script per page).
+All user text is escaped before it is put into HTML (XSS protection). The dark mode choice is saved in `localStorage`.
+
+**Developing the frontend without rebuilding:** run the jar with
+`--spring.web.resources.static-locations=file:src/main/resources/static/` and just refresh the browser after editing.
+VS Code Live Server (port 5500) also works – the API calls then go to `localhost:8080` automatically.
+
+## Authentication
+Session-based (cookie `JSESSIONID`). The frontend must send cookies:
+`fetch(url, { credentials: 'include' })` (needed only when the page is served from another port, e.g. Live Server :5500).
+
+- Guests: read menus, meals, ratings
+- USER: rate / comment, edit & delete own ratings
+- ADMIN: `/api/admin/**` and `/admin/*.html` (unauthenticated HTML requests are redirected to `/login.html?redirect=…`)
+
+## API
+
+All errors have the same JSON shape:
+```json
+{ "timestamp": "...", "status": 400, "error": "Bad Request", "message": "Score must be between 1 and 5",
+  "path": "/api/meals/3/ratings", "fieldErrors": { "score": "Score must be between 1 and 5" } }
+```
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| POST | `/api/auth/register` | guest | `{name, email, password}` → 201 user (logs in automatically) |
+| POST | `/api/auth/login` | guest | `{email, password}` → user |
+| POST | `/api/auth/logout` | any | ends session |
+| GET | `/api/auth/me` | user | current user + role (401 if not logged in) |
+| GET | `/api/menus/today` | all | today's menu with dish scores and day score |
+| GET | `/api/menus?weekStart=YYYY-MM-DD` | all | Mon–Fri menu (any day of the week accepted; default this week) |
+| GET | `/api/menus/{date}` | all | menu of one date |
+| GET | `/api/meals?search=&category=&excludeAllergens=GLUTEN,NUTS` | all | search / filter active meals |
+| GET | `/api/meals/{id}` | all | detail, average, distribution, servings |
+| GET | `/api/meals/top?limit=10`, `/api/meals/worst?limit=10` | all | rankings (min. 3 ratings) |
+| GET | `/api/meals/{id}/ratings` | all | comments/ratings, newest first |
+| POST | `/api/meals/{id}/ratings` | user | `{score, comment?, menuId? \| menuDate?}` (default: today's menu) |
+| PUT | `/api/ratings/{id}` | owner | `{score, comment?}` |
+| DELETE | `/api/ratings/{id}` | owner / admin | returns updated scores |
+| GET | `/api/users/me/ratings` | user | my ratings |
+| GET/POST | `/api/admin/meals` | admin | list all (incl. inactive) / create |
+| GET/PUT/DELETE | `/api/admin/meals/{id}` | admin | delete → `DELETED`, or `DEACTIVATED` if it has ratings |
+| GET/POST | `/api/admin/menus?from=&to=` | admin | list / create `{menuDate, mealIds:[...]}` |
+| GET/PUT/DELETE | `/api/admin/menus/{id}` | admin | menus with ratings cannot be deleted |
+| GET | `/api/admin/catalog/search?q=merc&limit=10` | admin | catalog autocomplete |
+| GET | `/api/admin/comments?limit=50` | admin | latest comments |
+| DELETE | `/api/admin/comments/{ratingId}` | admin | removes comment text (score stays) |
+| GET | `/api/admin/external-meals?q=lentil` | admin | TheMealDB search (502 if unreachable) |
+| GET | `/api/admin/stats?weeks=8` | admin | totals, weekly averages, per category, top/worst 5 |
+
+### Example: `GET /api/menus/today`
+```json
+{
+  "menuId": 14, "date": "2026-12-06", "dayOfWeek": "SUNDAY", "ratable": true,
+  "dishes": [
+    { "mealId": 7, "name": "Mantar Çorbası", "category": "SOUP", "calories": 160, "imageUrl": null,
+      "allergens": ["GLUTEN", "LACTOSE"], "score": { "average": 4.83, "count": 6 },
+      "myRating": { "id": 120, "score": 5, "comment": "Harika" } }
+  ],
+  "dayScore": { "average": 4.07, "count": 14 }
+}
+```
+`myRating` is `null` for guests or when the user has not rated that dish on that day.
+When there is no menu: `menuId: null, dishes: []`.
+
+### Example: `POST /api/meals/7/ratings` → 201
+```json
+{
+  "rating": { "id": 260, "mealId": 7, "mealName": "Mantar Çorbası", "mealCategory": "SOUP", "menuId": 14,
+              "menuDate": "2026-12-06", "score": 5, "comment": "Harika!", "authorName": "Ayşe Y.",
+              "createdAt": "2026-12-06T13:05:00", "mine": true },
+  "mealId": 7, "menuId": 14, "menuDate": "2026-12-06",
+  "dishScore": { "average": 4.86, "count": 7 },
+  "dayScore":  { "average": 4.13, "count": 15 },
+  "mealScore": { "average": 4.4,  "count": 25 }
+}
+```
+Use `dishScore` / `dayScore` to update the page without reloading.
+
+## Business rules
+- One rating per user per dish per day — `UNIQUE(user_id, menu_id, meal_id)` → 409
+- Score 1–5 — Bean Validation + `CHECK (score BETWEEN 1 AND 5)`
+- Only dishes on a menu dated today or earlier can be rated → 400
+- One menu per day — `UNIQUE(menu_date)` → 409
+- Meals with ratings are deactivated (`is_active=false`), not deleted; menus with ratings cannot be deleted
+- Dish score = AVG of ratings of that dish on that menu; day score = AVG of all ratings of that menu
