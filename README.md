@@ -26,7 +26,9 @@ java -jar target/mealscore-1.0.0.jar --spring.profiles.active=h2
 
 - API: http://localhost:8080/api/...
 - Swagger UI (API documentation & testing): http://localhost:8080/swagger-ui.html
-- Tests: `mvn test`
+- Tests: `mvn test` (14 integration tests)
+- Postman: import `postman/MealScore.postman_collection.json` and run the whole collection in order
+  (38 requests with tests: guest → student → admin). From the command line: `npx newman run postman/MealScore.postman_collection.json`
 
 ### Demo data (created on first start)
 | Account | E-mail | Password |
@@ -34,15 +36,23 @@ java -jar target/mealscore-1.0.0.jar --spring.profiles.active=h2
 | Admin | admin@mealscore.edu.tr | Admin12345 |
 | Students (8) | ayse.yilmaz@ogr.mealscore.edu.tr, mehmet.kaya@…, zeynep.arslan@…, ahmet.demir@…, elif.sahin@…, can.ozturk@…, deniz.aydin@…, selin.koc@… | Student123 |
 
-Plus 30 meals, one menu for every day from Monday of last week to Sunday of next week, ~260 ratings on past days,
-and the Turkish meal catalog (`turkish-meals.json`, 156 dishes → `catalog_items`).
-Demo dates are calculated from the current date, so this is done in Java (`DataSeeder`) instead of a static `data.sql`.
-The schema (PK/FK/UNIQUE/CHECK, indexes) is in `src/main/resources/schema.sql`.
+Initial data is loaded on start:
+- `src/main/resources/schema.sql`: the 6 tables with PK/FK/UNIQUE/CHECK constraints and indexes
+- `src/main/resources/data.sql`: 1 admin, 8 students, 30 meals (with photos), **two weeks of menus**
+  (last week and this week, Monday–Friday) and ~190 sample ratings for the days already served.
+  Dates are calculated from `CURRENT_DATE`, and each insert runs only while its table is empty,
+  so restarting never duplicates data. The SQL works on both MySQL 8 and H2.
+- `turkish-meals.json` → `catalog_items` (156 dishes), loaded by `CatalogLoader` on the first start.
+
+The cafeteria serves Monday–Friday, so on weekends the home page shows "closed today".
+
+Meal photos are linked from [Wikimedia Commons](https://commons.wikimedia.org) (free licences; each file page
+names its author). Tavuk Sote has no photo and shows a placeholder.
 
 ## Project structure
 ```
 src/main/java/com/mealscore
-├── config/        SecurityConfig, AppConfig (clock), DataSeeder
+├── config/        SecurityConfig, AppConfig (clock), CatalogLoader
 ├── controller/    REST controllers (admin/ = ADMIN-only endpoints)
 ├── dto/           JSON request/response records
 ├── entity/        JPA entities: User, Meal, Menu, Rating, CatalogItem
@@ -85,6 +95,8 @@ Session-based (cookie `JSESSIONID`). The frontend must send cookies:
 
 - Guests: read menus, meals, ratings
 - USER: rate / comment, edit & delete own ratings
+- Registration needs a university e-mail: `app.auth.allowed-email-domain=edu.tr` accepts any address ending
+  with `.edu.tr`. Put your own university's domain there, or leave it empty to allow any e-mail.
 - ADMIN: `/api/admin/**` and `/admin/*.html` (unauthenticated HTML requests are redirected to `/login.html?redirect=…`)
 
 ## API
@@ -97,7 +109,7 @@ All errors have the same JSON shape:
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| POST | `/api/auth/register` | guest | `{name, email, password}` → 201 user (logs in automatically) |
+| POST | `/api/auth/register` | guest | `{name, email, password}` → 201 user (logs in automatically); university e-mail only |
 | POST | `/api/auth/login` | guest | `{email, password}` → user |
 | POST | `/api/auth/logout` | any | ends session |
 | GET | `/api/auth/me` | user | current user + role (401 if not logged in) |

@@ -40,7 +40,7 @@ public class AuthService {
         String email = normalizeEmail(request.email());
         if (!allowedEmailDomain.isEmpty()
                 && !(email.endsWith("@" + allowedEmailDomain) || email.endsWith("." + allowedEmailDomain))) {
-            throw ApiException.badRequest("Please use your university e-mail (@" + allowedEmailDomain + ")");
+            throw ApiException.badRequest("Please use your university e-mail (ending with " + allowedEmailDomain + ")");
         }
         if (userRepository.existsByEmail(email)) {
             throw ApiException.conflict("This e-mail is already registered");

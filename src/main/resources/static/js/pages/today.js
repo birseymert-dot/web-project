@@ -18,9 +18,14 @@ function render(day) {
         <a class="btn btn-outline btn-sm" href="/weekly.html">Weekly menu →</a></div>`;
 
     if (!day.menuId || !day.dishes.length) {
-        content.innerHTML = title + emptyState('🍽️', 'No menu for today',
-            'The cafeteria has not published a menu for today. Have a look at the weekly menu.',
-            '<a class="btn btn-primary" href="/weekly.html">See weekly menu</a>');
+        const weekend = day.dayOfWeek === 'SATURDAY' || day.dayOfWeek === 'SUNDAY';
+        content.innerHTML = title + (weekend
+            ? emptyState('😴', 'The cafeteria is closed today',
+                'Meals are served Monday to Friday. Check this week\'s menu and scores.',
+                '<a class="btn btn-primary" href="/weekly.html">See weekly menu</a>')
+            : emptyState('🍽️', 'No menu for today',
+                'The cafeteria has not published a menu for today. Have a look at the weekly menu.',
+                '<a class="btn btn-primary" href="/weekly.html">See weekly menu</a>'));
         return;
     }
 

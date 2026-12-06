@@ -21,6 +21,7 @@ content.innerHTML = `
         <div class="field">
             <label for="email">University e-mail</label>
             <input class="input" id="email" name="email" type="email" autocomplete="email" maxlength="150" placeholder="name@university.edu.tr" required>
+            <span class="muted small">Only university addresses (ending with .edu.tr) can register</span>
             <span class="field-error" data-error-for="email"></span>
         </div>
         <div class="field">

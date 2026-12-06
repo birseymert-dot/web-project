@@ -2,7 +2,6 @@ package com.mealscore;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.mealscore.config.DataSeeder;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -33,6 +32,11 @@ class MealScoreApiTest {
     @Autowired
     ObjectMapper json;
 
+    // demo accounts from data.sql
+    static final String ADMIN_EMAIL = "admin@mealscore.edu.tr";
+    static final String ADMIN_PASSWORD = "Admin12345";
+    static final ZoneId ZONE = ZoneId.of("Europe/Istanbul");
+
     // ---------------------------------------------------------------- helpers
 
     private MockHttpSession login(String email, String password) throws Exception {
@@ -54,7 +58,7 @@ class MealScoreApiTest {
     }
 
     private MockHttpSession admin() throws Exception {
-        return login(DataSeeder.ADMIN_EMAIL, DataSeeder.ADMIN_PASSWORD);
+        return login(ADMIN_EMAIL, ADMIN_PASSWORD);
     }
 
     private JsonNode fetch(String url, MockHttpSession session) throws Exception {
@@ -66,7 +70,40 @@ class MealScoreApiTest {
         return json.readTree(r.getResponse().getContentAsByteArray());
     }
 
+    /**
+     * data.sql only has Monday-Friday menus, so on weekends (or for future dates) the menu of a date
+     * is created through the admin API: one dish of every category.
+     */
+    private JsonNode ensureMenu(LocalDate date) throws Exception {
+        JsonNode day = fetch("/api/menus/" + date, null);
+        if (!day.get("menuId").isNull()) {
+            return day;
+        }
+        StringBuilder ids = new StringBuilder();
+        for (String category : new String[]{"SOUP", "MAIN", "SIDE", "DESSERT"}) {
+            JsonNode meals = fetch("/api/meals?category=" + category, null);
+            ids.append(ids.length() == 0 ? "" : ",").append(meals.get(meals.size() - 1).get("id").asLong());
+        }
+        mvc.perform(post("/api/admin/menus").session(admin()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"menuDate\":\"" + date + "\",\"mealIds\":[" + ids + "]}"))
+                .andExpect(status().isCreated());
+        return fetch("/api/menus/" + date, null);
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(ZONE);
+    }
+
     // ---------------------------------------------------------------- auth
+
+    @Test
+    void onlyUniversityEmailsCanRegister() throws Exception {
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"X\",\"email\":\"someone@gmail.com\",\"password\":\"Password1\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Please use your university e-mail (ending with edu.tr)"));
+    }
+
 
     @Test
     void registerLogsInAndMeReturnsUser() throws Exception {
@@ -86,7 +123,7 @@ class MealScoreApiTest {
     @Test
     void wrongPasswordIs401AndShortPasswordIs400() throws Exception {
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + DataSeeder.ADMIN_EMAIL + "\",\"password\":\"wrong-pass\"}"))
+                        .content("{\"email\":\"" + ADMIN_EMAIL + "\",\"password\":\"wrong-pass\"}"))
                 .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"X\",\"email\":\"x@test.edu.tr\",\"password\":\"short\"}"))
@@ -112,13 +149,14 @@ class MealScoreApiTest {
 
     @Test
     void todayAndWeeklyMenusHaveScores() throws Exception {
+        ensureMenu(today());
         JsonNode today = fetch("/api/menus/today", null);
         assertThat(today.get("menuId").isNull()).isFalse();
         assertThat(today.get("dishes")).hasSize(4);
         assertThat(today.get("dishes").get(0).get("category").asText()).isEqualTo("SOUP");
         assertThat(today.get("ratable").asBoolean()).isTrue();
 
-        JsonNode week = fetch("/api/menus?weekStart=" + LocalDate.now(ZoneId.of("Europe/Istanbul")).minusWeeks(1), null);
+        JsonNode week = fetch("/api/menus?weekStart=" + today().minusWeeks(1), null);
         assertThat(week.get("days")).hasSize(5);
         assertThat(week.get("weekStart").asText()).isNotBlank();
         // last week has ratings, so every day has a day score
@@ -131,6 +169,7 @@ class MealScoreApiTest {
 
     @Test
     void ratingRulesAndInstantScores() throws Exception {
+        ensureMenu(today());
         MockHttpSession student = newStudent();
         JsonNode today = fetch("/api/menus/today", student);
         long mealId = today.get("dishes").get(0).get("mealId").asLong();
@@ -189,8 +228,8 @@ class MealScoreApiTest {
     @Test
     void cannotRateFutureMenuOrMealNotOnMenu() throws Exception {
         MockHttpSession student = newStudent();
-        LocalDate tomorrow = LocalDate.now(ZoneId.of("Europe/Istanbul")).plusDays(1);
-        JsonNode future = fetch("/api/menus/" + tomorrow, null);
+        LocalDate tomorrow = today().plusDays(1);
+        JsonNode future = ensureMenu(tomorrow);
         long futureMealId = future.get("dishes").get(0).get("mealId").asLong();
         assertThat(future.get("ratable").asBoolean()).isFalse();
 
@@ -201,7 +240,7 @@ class MealScoreApiTest {
                 .andExpect(jsonPath("$.message").value("You can only rate meals that have already been served"));
 
         // a meal that is not on today's menu
-        JsonNode today = fetch("/api/menus/today", null);
+        JsonNode today = ensureMenu(today());
         long todayMealId = today.get("dishes").get(0).get("mealId").asLong();
         JsonNode soups = fetch("/api/meals?category=SOUP", null);
         long otherSoup = 0;
@@ -315,9 +354,10 @@ class MealScoreApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(true));
 
-        // a menu with ratings cannot be deleted
-        long todayMenuId = fetch("/api/menus/today", null).get("menuId").asLong();
-        mvc.perform(delete("/api/admin/menus/" + todayMenuId).session(admin)).andExpect(status().isConflict());
+        // a menu with ratings (last week's Monday, from data.sql) cannot be deleted
+        JsonNode lastWeek = fetch("/api/menus?weekStart=" + today().minusWeeks(1), null);
+        long ratedMenuId = lastWeek.get("days").get(0).get("menuId").asLong();
+        mvc.perform(delete("/api/admin/menus/" + ratedMenuId).session(admin)).andExpect(status().isConflict());
     }
 
     @Test
