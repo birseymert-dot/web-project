@@ -9,7 +9,8 @@
 --
 -- Demo accounts:  admin@mealscore.edu.tr / Admin12345
 --                 ayse.yilmaz@ogr.mealscore.edu.tr (and 7 more students) / Student123
--- Meal photos: Wikimedia Commons (free licences, see README).
+-- Meal photos: all from TheMealDB (https://www.themealdb.com), the same external API the admin
+-- panel uses for "External Meal Search", so every photo has the same style.
 
 -- ------------------------------------------------------------------ users
 INSERT INTO users (name, email, password_hash, role, created_at)
@@ -29,74 +30,76 @@ FROM (
 WHERE NOT EXISTS (SELECT 1 FROM users);
 
 -- ------------------------------------------------------------------ meals (30)
+-- 7 soups, 9 main dishes, 9 side dishes, 5 desserts. Name, category and calories come from the
+-- Turkish catalog (turkish-meals.json); each photo is the matching dish on TheMealDB.
 INSERT INTO meals (name, category, calories, image_url, description, allergens, is_active)
 SELECT s.name, s.category, s.calories, s.image_url, s.description, s.allergens, TRUE
 FROM (
     -- soups
-    SELECT 'Ezogelin Çorbası' AS name, 'SOUP' AS category, 170 AS calories,
-           'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Ezogelin_soup%2C_bread%2C_and_water.jpg/960px-Ezogelin_soup%2C_bread%2C_and_water.jpg' AS image_url,
-           'Kırmızı mercimek, bulgur ve pirinçle hazırlanan, nane ve pul biberli çorba.' AS description, 'GLUTEN' AS allergens
-    UNION ALL SELECT 'Mercimek Çorbası', 'SOUP', 180, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Mercimek_soup_Istanbul.jpg/960px-Mercimek_soup_Istanbul.jpg',
+    SELECT 'Domates Çorbası' AS name, 'SOUP' AS category, 140 AS calories,
+           'https://www.themealdb.com/images/media/meals/stpuws1511191310.jpg' AS image_url,
+           'Taze domates ve az miktarda süt ile hazırlanan kremalı çorba.' AS description, 'LACTOSE' AS allergens
+    UNION ALL SELECT 'Mercimek Çorbası', 'SOUP', 180, 'https://www.themealdb.com/images/media/meals/58oia61564916529.jpg',
            'Kırmızı mercimek, soğan ve havuçla hazırlanan klasik çorba. Limonla servis edilir.', NULL
-    UNION ALL SELECT 'Yayla Çorbası', 'SOUP', 160, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Yayla_chorba.jpg/960px-Yayla_chorba.jpg',
-           'Yoğurt, pirinç ve naneyle hazırlanan hafif ve ekşimsi çorba.', 'LACTOSE'
-    UNION ALL SELECT 'Tarhana Çorbası', 'SOUP', 150, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Tarhana_soup_in_Ankara.jpg/960px-Tarhana_soup_in_Ankara.jpg',
-           'Ev yapımı tarhanadan hazırlanan geleneksel çorba.', 'GLUTEN,LACTOSE'
-    UNION ALL SELECT 'Domates Çorbası', 'SOUP', 140, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Tomato_soup%2C_Turkish_style.jpg/960px-Tomato_soup%2C_Turkish_style.jpg',
-           'Taze domates ve az miktarda süt ile hazırlanır, üzerine kaşar rendesi eklenir.', 'LACTOSE'
-    UNION ALL SELECT 'Şehriye Çorbası', 'SOUP', 140, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Tel_sehriye_soup.jpg/960px-Tel_sehriye_soup.jpg',
-           'Tavuk suyunda tel şehriye ile hazırlanan çorba.', 'GLUTEN'
-    UNION ALL SELECT 'Mantar Çorbası', 'SOUP', 160, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Cream_Mushroom_soup_2.jpg/960px-Cream_Mushroom_soup_2.jpg',
-           'Kültür mantarı ve krema ile hazırlanan kremalı çorba.', 'GLUTEN,LACTOSE'
+    UNION ALL SELECT 'Brokoli Çorbası', 'SOUP', 150, 'https://www.themealdb.com/images/media/meals/tvvxpv1511191952.jpg',
+           'Brokoli, patates ve az krema ile hazırlanan kremalı çorba.', 'LACTOSE'
+    UNION ALL SELECT 'Mısır Çorbası', 'SOUP', 170, 'https://www.themealdb.com/images/media/meals/yf5eyw1783804464.jpg',
+           'Tatlı mısır, süt ve tereyağı ile hazırlanan kremalı çorba.', 'LACTOSE'
+    UNION ALL SELECT 'Balkabağı Çorbası', 'SOUP', 150, 'https://www.themealdb.com/images/media/meals/1brbso1763585098.jpg',
+           'Fırınlanmış balkabağı, havuç ve zencefille hazırlanan kadifemsi çorba.', NULL
+    UNION ALL SELECT 'Bezelye Çorbası', 'SOUP', 160, 'https://www.themealdb.com/images/media/meals/xxtsvx1511814083.jpg',
+           'Kuru bezelye, havuç ve soğanla hazırlanan doyurucu çorba.', NULL
+    UNION ALL SELECT 'Tavuk Suyu Çorbası', 'SOUP', 130, 'https://www.themealdb.com/images/media/meals/lx1kkj1593349302.jpg',
+           'Tavuk suyunda tel şehriye, havuç ve maydanozla hazırlanan çorba.', 'GLUTEN'
     -- main dishes
-    UNION ALL SELECT 'Tavuk Sote', 'MAIN', 420, NULL,
-           'Tavuk göğsü, biber, domates ve soğanla sotelenerek hazırlanır.', NULL
-    UNION ALL SELECT 'Kuru Fasulye', 'MAIN', 350, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Kuru_Fasulye_pilav.jpg/960px-Kuru_Fasulye_pilav.jpg',
-           'Kuru fasulye, salça ve soğanla pişirilen geleneksel yemek.', NULL
-    UNION ALL SELECT 'Karnıyarık', 'MAIN', 430, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Karn%C4%B1yar%C4%B1k_-_Lunch_at_Yanyali_Fehmi_Lokantasi_%286421044715%29.jpg/960px-Karn%C4%B1yar%C4%B1k_-_Lunch_at_Yanyali_Fehmi_Lokantasi_%286421044715%29.jpg',
-           'Kızartılmış patlıcan içine kıymalı harç konularak fırında pişirilir.', NULL
-    UNION ALL SELECT 'İzmir Köfte', 'MAIN', 460, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Izmir_k%C3%B6fte.jpg/960px-Izmir_k%C3%B6fte.jpg',
-           'Fırında patates, biber ve domates soslu köfte.', 'GLUTEN'
-    UNION ALL SELECT 'Fırın Tavuk', 'MAIN', 420, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Roasted_potatoes_chicken.jpg/960px-Roasted_potatoes_chicken.jpg',
-           'Baharatlarla marine edilmiş tavuk but, fırında patatesle pişirilir.', NULL
-    UNION ALL SELECT 'Etli Nohut', 'MAIN', 400, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Nohut_yahni.jpg/960px-Nohut_yahni.jpg',
-           'Kuşbaşı et ve nohutla hazırlanan sulu yemek.', NULL
-    UNION ALL SELECT 'Patlıcan Musakka', 'MAIN', 420, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/MussakasMeMelitsanesKePatates01.JPG/960px-MussakasMeMelitsanesKePatates01.JPG',
-           'Patlıcan ve kıymanın domates sosuyla fırında pişirilmesiyle hazırlanır.', NULL
-    UNION ALL SELECT 'Mantı', 'MAIN', 520, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Kayseride_bir_restoranda_Kayseri_mant%C4%B1s%C4%B1_%28cropped%29.jpg/960px-Kayseride_bir_restoranda_Kayseri_mant%C4%B1s%C4%B1_%28cropped%29.jpg',
+    UNION ALL SELECT 'Tavuk Sote', 'MAIN', 420, 'https://www.themealdb.com/images/media/meals/wruvqv1511880994.jpg',
+           'Tavuk, biber, domates ve soğanla sotelenerek hazırlanır.', NULL
+    UNION ALL SELECT 'Sulu Köfte', 'MAIN', 380, 'https://www.themealdb.com/images/media/meals/8rfd4q1764112993.jpg',
+           'Domates soslu, baharatlı sulu köfte.', 'GLUTEN'
+    UNION ALL SELECT 'Patates Musakka', 'MAIN', 400, 'https://www.themealdb.com/images/media/meals/08ez421782683409.jpg',
+           'Patates ve kıymanın fırında katman katman pişirilmesiyle hazırlanır.', 'LACTOSE'
+    UNION ALL SELECT 'Fırın Tavuk', 'MAIN', 420, 'https://www.themealdb.com/images/media/meals/nlxald1764112200.jpg',
+           'Baharatlarla marine edilmiş tavuk, fırında sebzelerle pişirilir.', NULL
+    UNION ALL SELECT 'Kıymalı Makarna', 'MAIN', 520, 'https://www.themealdb.com/images/media/meals/sutysw1468247559.jpg',
+           'Kıymalı domates soslu spagetti.', 'GLUTEN'
+    UNION ALL SELECT 'İmam Bayıldı', 'MAIN', 300, 'https://www.themealdb.com/images/media/meals/ampz9v1763787134.jpg',
+           'Soğan, domates ve sarımsakla doldurulmuş, zeytinyağında pişmiş patlıcan.', NULL
+    UNION ALL SELECT 'Tavuk Şiş', 'MAIN', 380, 'https://www.themealdb.com/images/media/meals/3um6il1763794322.jpg',
+           'Baharatlarla marine edilip ızgarada pişirilmiş tavuk şiş.', NULL
+    UNION ALL SELECT 'Mantı', 'MAIN', 520, 'https://www.themealdb.com/images/media/meals/oemdp11779556068.jpg',
            'Kıymalı mantı, sarımsaklı yoğurt ve tereyağlı sos ile.', 'GLUTEN,LACTOSE'
-    UNION ALL SELECT 'Tas Kebabı', 'MAIN', 450, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Tas_kebap_%28veal%29.jpg/960px-Tas_kebap_%28veal%29.jpg',
-           'Kuşbaşı dana eti, sebzelerle birlikte kendi suyunda pişirilir.', NULL
+    UNION ALL SELECT 'Lahmacun', 'MAIN', 430, 'https://www.themealdb.com/images/media/meals/tqd3ac1763786065.jpg',
+           'İnce hamur üzerine kıymalı harç; limon ve yeşillikle servis edilir.', 'GLUTEN'
     -- side dishes
-    UNION ALL SELECT 'Pirinç Pilavı', 'SIDE', 250, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Pilaf_of_Turkey_%28as_accompany_dish%29.jpg/960px-Pilaf_of_Turkey_%28as_accompany_dish%29.jpg',
-           'Tereyağlı tane tane pirinç pilavı.', 'LACTOSE'
-    UNION ALL SELECT 'Bulgur Pilavı', 'SIDE', 220, 'https://upload.wikimedia.org/wikipedia/commons/3/3b/Bulgur_on_plate.jpg',
-           'Domates ve biberli bulgur pilavı.', 'GLUTEN'
-    UNION ALL SELECT 'Makarna', 'SIDE', 300, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/%28Pasta%29_by_David_Adam_Kess_%28pic.2%29.jpg/960px-%28Pasta%29_by_David_Adam_Kess_%28pic.2%29.jpg',
-           'Domates soslu makarna.', 'GLUTEN'
-    UNION ALL SELECT 'Cacık', 'SIDE', 90, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Cacik-1.jpg/960px-Cacik-1.jpg',
+    UNION ALL SELECT 'Şehriyeli Pirinç Pilavı', 'SIDE', 260, 'https://www.themealdb.com/images/media/meals/xw1ruy1763786501.jpg',
+           'Tereyağında kavrulmuş arpa şehriyeli pirinç pilavı.', 'GLUTEN,LACTOSE'
+    UNION ALL SELECT 'Çoban Salata', 'SIDE', 70, 'https://www.themealdb.com/images/media/meals/bqx8mc1782684286.jpg',
+           'Domates, salatalık, biber ve soğanla hazırlanan zeytinyağlı salata.', NULL
+    UNION ALL SELECT 'Cacık', 'SIDE', 90, 'https://www.themealdb.com/images/media/meals/16zbeu1763789342.jpg',
            'Yoğurt, salatalık, sarımsak ve naneyle hazırlanan soğuk meze.', 'LACTOSE'
-    UNION ALL SELECT 'Mevsim Salata', 'SIDE', 60, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Salad_platter.jpg/960px-Salad_platter.jpg',
-           'Marul, roka, domates, salatalık ve havuçla hazırlanan salata.', NULL
-    UNION ALL SELECT 'Piyaz', 'SIDE', 220, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Piyaz_01.jpg/960px-Piyaz_01.jpg',
-           'Kuru fasulye, soğan, maydanoz ve zeytinyağı ile hazırlanan salata.', NULL
-    UNION ALL SELECT 'Fırın Patates', 'SIDE', 220, 'https://upload.wikimedia.org/wikipedia/commons/2/2a/Roasted_potatoes_in_bowl.jpg',
-           'Baharatlı fırın patates.', NULL
+    UNION ALL SELECT 'Fırın Patates', 'SIDE', 220, 'https://www.themealdb.com/images/media/meals/qywups1511796761.jpg',
+           'İnce dilimlenmiş patatesin fırında pişirilmesiyle hazırlanır.', NULL
+    UNION ALL SELECT 'Rus Salatası', 'SIDE', 260, 'https://www.themealdb.com/images/media/meals/ebvuir1699013665.jpg',
+           'Patates, havuç, bezelye, turşu ve mayonezle hazırlanan salata.', NULL
+    UNION ALL SELECT 'Patates Salatası', 'SIDE', 180, 'https://www.themealdb.com/images/media/meals/5q88l31784664151.jpg',
+           'Haşlanmış patates, taze soğan ve maydanozla hazırlanan salata.', NULL
+    UNION ALL SELECT 'Zeytinyağlı Taze Fasulye', 'SIDE', 180, 'https://www.themealdb.com/images/media/meals/21yc5s1760524759.jpg',
+           'Taze fasulye, domates ve soğanla zeytinyağında pişirilir, soğuk servis edilir.', NULL
+    UNION ALL SELECT 'Zeytinyağlı Yaprak Sarma', 'SIDE', 230, 'https://www.themealdb.com/images/media/meals/oga0ax1780089591.jpg',
+           'Asma yaprağına sarılmış baharatlı pirinç; limonla servis edilir.', NULL
+    UNION ALL SELECT 'Peynirli Börek', 'SIDE', 300, 'https://www.themealdb.com/images/media/meals/oal8x31764119345.jpg',
+           'Beyaz peynirli, çıtır yufka böreği.', 'GLUTEN,LACTOSE'
     -- desserts
-    UNION ALL SELECT 'Kazandibi', 'DESSERT', 250, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Kazandibi_2023.jpg/960px-Kazandibi_2023.jpg',
-           'Altı karamelize edilmiş geleneksel sütlü tatlı.', 'LACTOSE'
-    UNION ALL SELECT 'Sütlaç', 'DESSERT', 260, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/S%C3%BCtla%C3%A7_%28Hamsik%C3%B6y%29.jpg/960px-S%C3%BCtla%C3%A7_%28Hamsik%C3%B6y%29.jpg',
-           'Pirinç ve sütle hazırlanan, tarçınla servis edilen tatlı.', 'LACTOSE'
-    UNION ALL SELECT 'Revani', 'DESSERT', 320, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Revani_with_lemon_zest.jpg/960px-Revani_with_lemon_zest.jpg',
-           'İrmikli, şerbetli kek tatlısı.', 'GLUTEN,LACTOSE'
-    UNION ALL SELECT 'Şekerpare', 'DESSERT', 350, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Sheqerpare_me_bajame.JPG/960px-Sheqerpare_me_bajame.JPG',
-           'Bademli, şerbetli kurabiye tatlısı.', 'GLUTEN,LACTOSE,NUTS'
-    UNION ALL SELECT 'Baklava', 'DESSERT', 380, 'https://upload.wikimedia.org/wikipedia/commons/c/c7/Baklava%281%29.png',
-           'İnce yufka katları arasında ceviz ile hazırlanan şerbetli tatlı.', 'GLUTEN,LACTOSE,NUTS'
-    UNION ALL SELECT 'Mevsim Meyvesi', 'DESSERT', 80, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Culinary_fruits_front_view.jpg/960px-Culinary_fruits_front_view.jpg',
-           'Günün taze mevsim meyvesi.', NULL
-    UNION ALL SELECT 'Keşkül', 'DESSERT', 240, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/Turkish_ke%C5%9Fk%C3%BCl.jpg/960px-Turkish_ke%C5%9Fk%C3%BCl.jpg',
-           'Bademli, sütlü ve hindistan cevizli tatlı.', 'LACTOSE,NUTS'
+    UNION ALL SELECT 'Krem Karamel', 'DESSERT', 230, 'https://www.themealdb.com/images/media/meals/0s80wo1764374393.jpg',
+           'Karamel soslu, fırında pişirilmiş sütlü tatlı.', 'LACTOSE'
+    UNION ALL SELECT 'Baklava', 'DESSERT', 380, 'https://www.themealdb.com/images/media/meals/ytme8t1764111401.jpg',
+           'İnce yufka katları arasında cevizle hazırlanan şerbetli tatlı.', 'GLUTEN,LACTOSE,NUTS'
+    UNION ALL SELECT 'Cevizli Kek', 'DESSERT', 300, 'https://www.themealdb.com/images/media/meals/towo9c1763814590.jpg',
+           'Ceviz, hurma ve balla hazırlanan kek.', 'GLUTEN,LACTOSE,NUTS'
+    UNION ALL SELECT 'Islak Kek', 'DESSERT', 330, 'https://www.themealdb.com/images/media/meals/yypvst1511386427.jpg',
+           'Kakaolu, çikolata soslu ıslak kek.', 'GLUTEN,LACTOSE'
+    UNION ALL SELECT 'Havuçlu Kek', 'DESSERT', 320, 'https://www.themealdb.com/images/media/meals/vrspxv1511722107.jpg',
+           'Havuç, tarçın ve cevizle hazırlanan kek.', 'GLUTEN,NUTS'
 ) s
 WHERE NOT EXISTS (SELECT 1 FROM meals);
 
@@ -138,16 +141,16 @@ INSERT INTO menu_meals (menu_id, meal_id)
 SELECT mn.id, m.id
 FROM menus mn
 JOIN (
-              SELECT 0 AS n, 'Mercimek Çorbası' AS soup, 'Tavuk Sote' AS main, 'Pirinç Pilavı' AS side, 'Kazandibi' AS dessert
-    UNION ALL SELECT 1, 'Ezogelin Çorbası', 'Kuru Fasulye',     'Bulgur Pilavı', 'Sütlaç'
-    UNION ALL SELECT 2, 'Yayla Çorbası',    'Karnıyarık',       'Cacık',         'Revani'
-    UNION ALL SELECT 3, 'Tarhana Çorbası',  'İzmir Köfte',      'Piyaz',         'Mevsim Meyvesi'
-    UNION ALL SELECT 4, 'Domates Çorbası',  'Fırın Tavuk',      'Makarna',       'Şekerpare'
-    UNION ALL SELECT 5, 'Şehriye Çorbası',  'Etli Nohut',       'Pirinç Pilavı', 'Keşkül'
-    UNION ALL SELECT 6, 'Mantar Çorbası',   'Patlıcan Musakka', 'Cacık',         'Baklava'
-    UNION ALL SELECT 7, 'Mercimek Çorbası', 'Mantı',            'Mevsim Salata', 'Sütlaç'
-    UNION ALL SELECT 8, 'Ezogelin Çorbası', 'Tas Kebabı',       'Bulgur Pilavı', 'Kazandibi'
-    UNION ALL SELECT 9, 'Yayla Çorbası',    'Tavuk Sote',       'Fırın Patates', 'Revani'
+              SELECT 0 AS n, 'Mercimek Çorbası' AS soup, 'Tavuk Sote' AS main, 'Şehriyeli Pirinç Pilavı' AS side, 'Krem Karamel' AS dessert
+    UNION ALL SELECT 1, 'Domates Çorbası',    'Sulu Köfte',      'Çoban Salata',             'Baklava'
+    UNION ALL SELECT 2, 'Brokoli Çorbası',    'Patates Musakka', 'Cacık',                    'Cevizli Kek'
+    UNION ALL SELECT 3, 'Mısır Çorbası',      'Fırın Tavuk',     'Fırın Patates',            'Islak Kek'
+    UNION ALL SELECT 4, 'Balkabağı Çorbası',  'Kıymalı Makarna', 'Rus Salatası',             'Havuçlu Kek'
+    UNION ALL SELECT 5, 'Bezelye Çorbası',    'İmam Bayıldı',    'Şehriyeli Pirinç Pilavı',  'Krem Karamel'
+    UNION ALL SELECT 6, 'Tavuk Suyu Çorbası', 'Tavuk Şiş',       'Patates Salatası',         'Baklava'
+    UNION ALL SELECT 7, 'Mercimek Çorbası',   'Mantı',           'Zeytinyağlı Taze Fasulye', 'Cevizli Kek'
+    UNION ALL SELECT 8, 'Domates Çorbası',    'Lahmacun',        'Zeytinyağlı Yaprak Sarma', 'Islak Kek'
+    UNION ALL SELECT 9, 'Brokoli Çorbası',    'Sulu Köfte',      'Peynirli Börek',           'Havuçlu Kek'
 ) p ON p.n = (SELECT COUNT(*) FROM menus m2 WHERE m2.menu_date < mn.menu_date)
 JOIN meals m ON m.name IN (p.soup, p.main, p.side, p.dessert)
 WHERE NOT EXISTS (SELECT 1 FROM menu_meals);

@@ -300,8 +300,9 @@ class MealScoreApiTest {
         JsonNode s = fetch("/api/admin/catalog/search?q=merc", admin());
         assertThat(s.size()).isGreaterThanOrEqualTo(3);
         assertThat(s.get(0).get("name").asText()).startsWith("Mercimek");
+        // "CORBA" finds the soups (Turkish letters ignored): 18 in the catalog
         JsonNode c = fetch("/api/admin/catalog/search?q=CORBA&limit=50", admin());
-        assertThat(c.size()).isGreaterThan(20);
+        assertThat(c.size()).isEqualTo(18);
     }
 
     @Test

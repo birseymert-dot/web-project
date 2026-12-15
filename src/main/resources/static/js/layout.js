@@ -103,7 +103,8 @@ function renderFooter() {
     if (document.querySelector('.site-footer') || document.body.dataset.noFooter !== undefined) return;
     const footer = document.createElement('footer');
     footer.className = 'site-footer';
-    footer.textContent = 'MealScore · University Cafeteria Menu & Meal Rating System';
+    footer.innerHTML = 'MealScore · University Cafeteria Menu &amp; Meal Rating System · Meal photos: '
+        + '<a href="https://www.themealdb.com" target="_blank" rel="noopener">TheMealDB</a>';
     document.body.append(footer);
 }
 

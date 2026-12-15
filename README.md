@@ -42,12 +42,17 @@ Initial data is loaded on start:
   (last week and this week, Monday–Friday) and ~190 sample ratings for the days already served.
   Dates are calculated from `CURRENT_DATE`, and each insert runs only while its table is empty,
   so restarting never duplicates data. The SQL works on both MySQL 8 and H2.
-- `turkish-meals.json` → `catalog_items` (156 dishes), loaded by `CatalogLoader` on the first start.
+- `turkish-meals.json` → `catalog_items` (130 dishes), loaded by `CatalogLoader` on the first start.
 
 The cafeteria serves Monday–Friday, so on weekends the home page shows "closed today".
 
-Meal photos are linked from [Wikimedia Commons](https://commons.wikimedia.org) (free licences; each file page
-names its author). Tavuk Sote has no photo and shows a placeholder.
+All meal photos come from one source, [TheMealDB](https://www.themealdb.com), the same external API the admin
+panel uses for "External Meal Search", so they share one style. The 30 demo meals were chosen from the Turkish
+catalog so that each one has a matching dish photo on TheMealDB (e.g. Mercimek Çorbası = "Corba",
+Zeytinyağlı Taze Fasulye = "Fasoliyyeh Bi Z-Zayt"). If a photo cannot be loaded, the page shows a category icon instead.
+
+When the admin adds a meal and the Turkish catalog has no match, TheMealDB is searched automatically and the
+chosen result is saved into our own `meals` table.
 
 ## Project structure
 ```

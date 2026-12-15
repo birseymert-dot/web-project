@@ -113,7 +113,8 @@ function dialogHtml() {
                         <input class="input" id="catalog-search" type="search" placeholder="e.g. merc, köfte, pilav…">
                     </div>
                     <p class="muted small" style="margin:8px 0 0">Choosing a dish fills name, category and calories.
-                        Not in the catalog? <button class="btn-link small" type="button" id="external-btn">Search TheMealDB</button></p>
+                        When the catalog has no match, TheMealDB is searched automatically
+                        (<button class="btn-link small" type="button" id="external-btn">search TheMealDB now</button>).</p>
                     <div class="external-results" id="external-results"></div>
                 </div>
                 <div class="alert" id="form-error" role="alert"></div>
@@ -179,9 +180,17 @@ function setupForm() {
     preview.onerror = () => { preview.hidden = true; };
     form.imageUrl.addEventListener('input', debounce(updatePreview, 300));
 
-    // Turkish catalog autocomplete
+    // Turkish catalog autocomplete. If the catalog has no match, TheMealDB is searched automatically.
     attachAutocomplete(document.getElementById('catalog-search'), {
-        search: (q) => api('/api/admin/catalog/search', { query: { q, limit: 10 } }),
+        search: async (q) => {
+            const suggestions = await api('/api/admin/catalog/search', { query: { q, limit: 10 } });
+            if (!suggestions.length && q.length >= 3) {
+                searchExternal(q);
+            } else {
+                document.getElementById('external-results').innerHTML = '';
+            }
+            return suggestions;
+        },
         renderItem: (item, q) => `<span>${highlight(item.name, q)}</span><span class="muted small">${categoryLabel(item.category)}${item.calories != null ? ` · ${item.calories} kcal` : ''}</span>`,
         onSelect: (item) => {
             form.name.value = item.name;
@@ -190,43 +199,52 @@ function setupForm() {
             document.getElementById('catalog-search').value = item.name;
             form.name.focus();
         },
-        emptyText: 'No match in the catalog – try "Search TheMealDB"',
+        emptyText: 'No match in the Turkish catalog – showing results from TheMealDB below',
     });
 
-    // TheMealDB (through our backend)
+    // TheMealDB (through our backend): runs automatically when the catalog has no match,
+    // or when the admin clicks "Search TheMealDB".
+    let externalRequestNo = 0;
+    async function searchExternal(q) {
+        const box = document.getElementById('external-results');
+        const my = ++externalRequestNo;
+        box.innerHTML = `<p class="muted small">Searching TheMealDB for “${escapeHtml(q)}”…</p>`;
+        try {
+            const results = await api('/api/admin/external-meals', { query: { q } });
+            if (my !== externalRequestNo) return;   // a newer search was started
+            if (!results.length) {
+                box.innerHTML = `<p class="muted small">No results on TheMealDB for “${escapeHtml(q)}”. You can fill in the form by hand.</p>`;
+                return;
+            }
+            box.innerHTML = `<p class="label" style="margin:0">Results from TheMealDB</p>` + results.map((m, i) => `<div class="external-item">
+                <img src="${escapeHtml(m.imageUrl ?? '')}" alt="" loading="lazy">
+                <div><strong>${escapeHtml(m.name)}</strong><div class="muted small">${escapeHtml(m.originalCategory ?? '')} · ${escapeHtml(m.area ?? '')}</div></div>
+                <button class="btn btn-sm btn-outline" type="button" data-use="${i}">Use</button></div>`).join('');
+            box.querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', () => {
+                const m = results[Number(b.dataset.use)];
+                form.name.value = m.name;
+                form.category.value = m.category;
+                form.imageUrl.value = m.imageUrl ?? '';
+                form.description.value = (m.description ?? '').slice(0, 500);
+                updatePreview();
+                box.innerHTML = '';
+                toast('Filled from TheMealDB – you can edit the name before saving', 'info');
+                form.name.focus();
+            }));
+        } catch (err) {
+            if (my === externalRequestNo) {
+                box.innerHTML = `<p class="field-error">${escapeHtml(err.message)}</p>`;
+            }
+        }
+    }
+
     document.getElementById('external-btn').addEventListener('click', async (e) => {
         const q = document.getElementById('catalog-search').value.trim() || form.name.value.trim();
-        const box = document.getElementById('external-results');
         if (q.length < 2) {
             toast('Type a meal name first (min. 2 characters)', 'error');
             return;
         }
-        await withBusy(e.currentTarget, async () => {
-            try {
-                const results = await api('/api/admin/external-meals', { query: { q } });
-                if (!results.length) {
-                    box.innerHTML = '<p class="muted small">No results on TheMealDB.</p>';
-                    return;
-                }
-                box.innerHTML = results.map((m, i) => `<div class="external-item">
-                    <img src="${escapeHtml(m.imageUrl ?? '')}" alt="" loading="lazy">
-                    <div><strong>${escapeHtml(m.name)}</strong><div class="muted small">${escapeHtml(m.originalCategory ?? '')} · ${escapeHtml(m.area ?? '')}</div></div>
-                    <button class="btn btn-sm btn-outline" type="button" data-use="${i}">Use</button></div>`).join('');
-                box.querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', () => {
-                    const m = results[Number(b.dataset.use)];
-                    form.name.value = m.name;
-                    form.category.value = m.category;
-                    form.imageUrl.value = m.imageUrl ?? '';
-                    form.description.value = (m.description ?? '').slice(0, 500);
-                    updatePreview();
-                    box.innerHTML = '';
-                    toast('Filled from TheMealDB – you can edit the name before saving', 'info');
-                    form.name.focus();
-                }));
-            } catch (err) {
-                box.innerHTML = `<p class="field-error">${escapeHtml(err.message)}</p>`;
-            }
-        }, 'Searching…');
+        await withBusy(e.currentTarget, () => searchExternal(q), 'Searching…');
     });
 
     form.addEventListener('submit', async (e) => {
