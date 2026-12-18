@@ -1,29 +1,73 @@
-# MealScore – Backend
+# MealScore
 
-University Cafeteria Menu & Meal Rating System — Spring Boot 3 REST API + MySQL 8.
+University Cafeteria Menu & Meal Rating System: a full-stack web application with an HTML/CSS/JavaScript
+frontend, a Java Spring Boot REST API and a MySQL 8 database.
 
-## Running
+**GitHub repository:** https://github.com/birseymert-dot/web-project
 
-Requirements: Java 17, Maven, MySQL 8 (or use the H2 profile).
+| Member | Student ID | Role |
+|---|---|---|
+| Kutay Mert Birşey | 240408801 | Backend & Database |
+| Bilal Bazman | 220408027 | Frontend & Admin Panel |
 
-### With MySQL (main setup)
-The `mealscore` database is created automatically. Set the MySQL user with environment variables:
+## Setup and run
 
+### 1. Requirements
+- **Java 17** (JDK): check with `java -version`
+- **Maven 3.9+**: check with `mvn -v`
+- **MySQL 8** server running on `localhost:3306` (MySQL Workbench is optional).
+  No MySQL? See [Run without MySQL](#run-without-mysql-h2).
+
+### 2. Get the code
 ```powershell
-$env:DB_USERNAME="root"; $env:DB_PASSWORD="your-password"
-mvn -DskipTests package
-java -jar target/mealscore-1.0.0.jar
+git clone https://github.com/birseymert-dot/web-project.git
+cd web-project
 ```
 
-### Without MySQL (H2 in-memory, MySQL mode)
+### 3. Build
 ```powershell
 mvn -DskipTests package
+```
+This creates `target/mealscore-1.0.0.jar` (the `target/` folder is generated and not part of the repository).
+
+### 4. Run with MySQL
+Give the application your MySQL user and password, then start it. The `mealscore` database, its tables and
+the demo data are created automatically on the first start; nothing has to be created by hand.
+
+Windows (PowerShell):
+```powershell
+$env:DB_USERNAME="root"
+$env:DB_PASSWORD="your-mysql-password"
+java -jar target/mealscore-1.0.0.jar
+```
+macOS / Linux:
+```bash
+DB_USERNAME=root DB_PASSWORD=your-mysql-password java -jar target/mealscore-1.0.0.jar
+```
+Optional settings: `DB_HOST` (default `localhost`), `DB_PORT` (default `3306`), `DB_NAME` (default `mealscore`),
+`PORT` (web port, default `8080`).
+
+### 5. Open the app
+When the console shows `Started MealScoreApplication`, open **http://localhost:8080**.
+Log in with a demo account (see [Demo data](#demo-data-created-on-first-start)), e.g. the admin
+`admin@mealscore.edu.tr` / `Admin12345` to open the Admin Panel. Stop the server with `Ctrl+C`.
+
+### Run without MySQL (H2)
+For a quick try without installing MySQL, use the in-memory H2 database (MySQL compatibility mode).
+Everything works the same, but the data is reset on every start:
+```powershell
 java -jar target/mealscore-1.0.0.jar --spring.profiles.active=h2
 ```
 
-> Note: `mvn spring-boot:run` does not work when the project path contains non-ASCII characters
-> (e.g. `Masaüstü`); use `java -jar` as shown above, or move the project to a path like `C:\dev\mealscore`.
+### Troubleshooting
+- `Access denied for user 'root'`: `DB_PASSWORD` is wrong or was not set in this terminal.
+- `Port 8080 was already in use`: another copy is running; stop it, or start with `--server.port=8081`.
+- Demo dates are calculated on the **first** start. To reload fresh demo data on MySQL, run
+  `DROP DATABASE mealscore;` and start the application again.
+- `mvn spring-boot:run` can fail when the project path contains non-ASCII characters (e.g. `Masaüstü`);
+  use `java -jar` as shown above.
 
+### More
 - API: http://localhost:8080/api/...
 - Swagger UI (API documentation & testing): http://localhost:8080/swagger-ui.html
 - Tests: `mvn test` (14 integration tests)
@@ -39,7 +83,7 @@ java -jar target/mealscore-1.0.0.jar --spring.profiles.active=h2
 Initial data is loaded on start:
 - `src/main/resources/schema.sql`: the 6 tables with PK/FK/UNIQUE/CHECK constraints and indexes
 - `src/main/resources/data.sql`: 1 admin, 8 students, 30 meals (with photos), **two weeks of menus**
-  (last week and this week, Monday–Friday) and ~190 sample ratings for the days already served.
+  (last week and this week, Monday–Friday) and sample ratings for the days already served.
   Dates are calculated from `CURRENT_DATE`, and each insert runs only while its table is empty,
   so restarting never duplicates data. The SQL works on both MySQL 8 and H2.
 - `turkish-meals.json` → `catalog_items` (130 dishes), loaded by `CatalogLoader` on the first start.
