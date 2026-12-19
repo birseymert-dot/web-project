@@ -27,6 +27,7 @@ import java.util.List;
  * - score 1..5 (validation + CHECK constraint)
  * - only dishes of a menu whose date is today or earlier can be rated
  * - users edit / delete only their own ratings; admins can delete any rating
+ * - admins moderate ratings but cannot rate or comment themselves
  */
 @Service
 @Transactional
@@ -68,6 +69,9 @@ public class RatingService {
     }
 
     public RatingResult create(Long mealId, RatingRequest request, AppUserDetails principal) {
+        if (principal.isAdmin()) {
+            throw ApiException.forbidden("Admins cannot rate or comment on meals");
+        }
         Meal meal = mealRepository.findById(mealId).orElseThrow(() -> ApiException.notFound("Meal not found"));
         Menu menu = resolveMenu(request);
 
@@ -117,12 +121,27 @@ public class RatingService {
 
     @Transactional(readOnly = true)
     public List<AdminComment> latestComments(int limit) {
-        int size = Math.max(1, Math.min(limit, 200));
-        return ratingRepository.findLatestComments(PageRequest.of(0, size)).stream()
-                .map(r -> new AdminComment(r.getId(), r.getMeal().getId(), r.getMeal().getName(),
-                        r.getMenu().getMenuDate(), r.getScore(), r.getComment(), r.getUser().getId(),
-                        r.getUser().getName(), r.getUser().getEmail(), r.getCreatedAt()))
+        return ratingRepository.findLatestComments(PageRequest.of(0, clampLimit(limit, 200))).stream()
+                .map(RatingService::toAdminRow)
                 .toList();
+    }
+
+    /** All ratings of all users (with or without a comment), newest first. */
+    @Transactional(readOnly = true)
+    public List<AdminComment> latestRatings(int limit) {
+        return ratingRepository.findLatestRatings(PageRequest.of(0, clampLimit(limit, 1000))).stream()
+                .map(RatingService::toAdminRow)
+                .toList();
+    }
+
+    private static int clampLimit(int limit, int max) {
+        return Math.max(1, Math.min(limit, max));
+    }
+
+    private static AdminComment toAdminRow(Rating r) {
+        return new AdminComment(r.getId(), r.getMeal().getId(), r.getMeal().getName(),
+                r.getMenu().getMenuDate(), r.getScore(), r.getComment(), r.getUser().getId(),
+                r.getUser().getName(), r.getUser().getEmail(), r.getCreatedAt());
     }
 
     /** Removes only the comment text; the star score stays. */

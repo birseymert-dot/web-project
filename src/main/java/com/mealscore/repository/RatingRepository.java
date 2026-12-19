@@ -68,6 +68,10 @@ public interface RatingRepository extends JpaRepository<Rating, Long> {
             + "where r.comment is not null and r.comment <> '' order by r.createdAt desc")
     List<Rating> findLatestComments(Pageable pageable);
 
+    @Query("select r from Rating r join fetch r.user join fetch r.meal join fetch r.menu "
+            + "order by r.createdAt desc, r.id desc")
+    List<Rating> findLatestRatings(Pageable pageable);
+
     @Query("select r from Rating r where r.user.id = :userId and r.menu.id in :menuIds")
     List<Rating> findByUserAndMenus(Long userId, Collection<Long> menuIds);
 

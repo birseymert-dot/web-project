@@ -96,6 +96,14 @@ function renderRatePanel() {
         return;
     }
 
+    if (user.role === 'ADMIN') {
+        panel.innerHTML = `<h2 id="rate-title">Moderation</h2>
+            <p class="muted">Admins cannot rate meals or write comments. You can delete inappropriate comments
+            below, or see every student's ratings on the All Ratings page.</p>
+            <a class="btn btn-primary" href="/admin/ratings.html">All Ratings</a>`;
+        return;
+    }
+
     const ratable = meal.servings.filter((s) => s.ratable);
     if (!ratable.length) {
         const next = meal.servings.filter((s) => !s.ratable).at(-1);

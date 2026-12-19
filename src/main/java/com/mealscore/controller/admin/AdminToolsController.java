@@ -38,6 +38,12 @@ public class AdminToolsController {
         return catalogService.search(q, limit);
     }
 
+    /** All ratings of all users, newest first (the admin "All Ratings" page). */
+    @GetMapping("/ratings")
+    public List<AdminComment> ratings(@RequestParam(defaultValue = "500") int limit) {
+        return ratingService.latestRatings(limit);
+    }
+
     /** Latest comments for moderation. */
     @GetMapping("/comments")
     public List<AdminComment> comments(@RequestParam(defaultValue = "50") int limit) {
