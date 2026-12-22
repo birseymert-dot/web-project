@@ -32,9 +32,7 @@ const LINKS = [
     { key: 'weekly', href: '/weekly.html', text: 'Weekly Menu' },
     { key: 'top', href: '/top.html', text: 'Top Meals' },
     { key: 'search', href: '/search.html', text: 'Search' },
-    // students see their own ratings; admins (who cannot rate) see everyone's ratings instead
-    { key: 'my-ratings', href: '/my-ratings.html', text: 'My Ratings', auth: true, student: true },
-    { key: 'all-ratings', href: '/admin/ratings.html', text: 'All Ratings', admin: true },
+    { key: 'my-ratings', href: '/my-ratings.html', text: 'My Ratings', auth: true },
     { key: 'admin', href: '/admin/meals.html', text: 'Admin Panel', admin: true },
 ];
 
@@ -58,8 +56,7 @@ function renderNavbar(active, user) {
     const host = document.getElementById('navbar');
     if (!host) return;
     const links = LINKS
-        .filter((l) => (!l.auth || user) && (!l.admin || user?.role === 'ADMIN')
-            && (!l.student || user?.role !== 'ADMIN'))
+        .filter((l) => (!l.auth || user) && (!l.admin || user?.role === 'ADMIN'))
         .map((l) => `<a href="${l.href}" class="${l.key === active ? 'active' : ''} ${l.admin ? 'admin-link' : ''}"
             ${l.key === active ? 'aria-current="page"' : ''}>${l.text}</a>`)
         .join('');
@@ -116,7 +113,6 @@ function renderFooter() {
 const ADMIN_LINKS = [
     { key: 'meals', href: '/admin/meals.html', text: 'Meals', icon: '🍲' },
     { key: 'menus', href: '/admin/menus.html', text: 'Menus', icon: '📅' },
-    { key: 'ratings', href: '/admin/ratings.html', text: 'All Ratings', icon: '⭐', nav: 'all-ratings' },
     { key: 'comments', href: '/admin/comments.html', text: 'Comments', icon: '💬' },
     { key: 'stats', href: '/admin/stats.html', text: 'Statistics', icon: '📊' },
 ];
@@ -124,7 +120,7 @@ const ADMIN_LINKS = [
 /** Navbar + admin sidebar. Non-admins are sent back to the home page. */
 export async function initAdminPage(active) {
     document.body.dataset.noFooter = '';
-    const user = await initPage(ADMIN_LINKS.find((l) => l.key === active)?.nav ?? 'admin');
+    const user = await initPage('admin');
     if (!user) {
         location.href = '/login.html?redirect=' + encodeURIComponent(location.pathname);
         return null;

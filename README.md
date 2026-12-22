@@ -126,8 +126,7 @@ Plain HTML5 + CSS3 + vanilla JavaScript (ES modules, `fetch`), served by Spring 
 | Top / worst meals | `top.html` | everyone |
 | Search & filter (name, category, allergen-free) | `search.html` | everyone |
 | Login / Register | `login.html`, `register.html` | guests |
-| My ratings (inline edit / delete) | `my-ratings.html` | USER |
-| All ratings of every student (filter, delete comment / delete rating) | `admin/ratings.html` | ADMIN |
+| My ratings (inline edit / delete) | `my-ratings.html` | USER, ADMIN |
 | Admin: meals (catalog autocomplete, TheMealDB), menus, comments, statistics (Chart.js) | `admin/*.html` | ADMIN |
 
 JavaScript: `js/api.js` (fetch wrapper + auth), `js/ui.js` (components: meal card, read-only stars,
@@ -179,7 +178,6 @@ All errors have the same JSON shape:
 | GET/POST | `/api/admin/menus?from=&to=` | admin | list / create `{menuDate, mealIds:[...]}` |
 | GET/PUT/DELETE | `/api/admin/menus/{id}` | admin | menus with ratings cannot be deleted |
 | GET | `/api/admin/catalog/search?q=merc&limit=10` | admin | catalog autocomplete |
-| GET | `/api/admin/ratings?limit=500` | admin | all ratings of all users (with author), newest first |
 | GET | `/api/admin/comments?limit=50` | admin | latest comments |
 | DELETE | `/api/admin/comments/{ratingId}` | admin | removes comment text (score stays) |
 | GET | `/api/admin/external-meals?q=lentil` | admin | TheMealDB search (502 if unreachable) |
@@ -218,7 +216,6 @@ Use `dishScore` / `dayScore` to update the page without reloading.
 - One rating per user per dish per day — `UNIQUE(user_id, menu_id, meal_id)` → 409
 - Score 1–5 — Bean Validation + `CHECK (score BETWEEN 1 AND 5)`
 - Only dishes on a menu dated today or earlier can be rated → 400
-- Admins cannot rate or comment (they only moderate) → 403
 - One menu per day — `UNIQUE(menu_date)` → 409
 - Meals with ratings are deactivated (`is_active=false`), not deleted; menus with ratings cannot be deleted
 - Dish score = AVG of ratings of that dish on that menu; day score = AVG of all ratings of that menu

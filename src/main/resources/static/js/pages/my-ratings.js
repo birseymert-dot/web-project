@@ -6,8 +6,6 @@ import { StarInput, categoryLabel, emptyState, errorHtml, escapeHtml, fmtLongDat
 const content = document.getElementById('content');
 const user = await initPage('my-ratings');
 if (!user) location.replace(loginUrl());
-// admins do not rate; their page is "All Ratings"
-if (user?.role === 'ADMIN') location.replace('/admin/ratings.html');
 
 let ratings = [];
 let editingId = null;

@@ -376,28 +376,4 @@ class MealScoreApiTest {
         assertThat(stats.get("weeklyAverages")).hasSize(8);
         assertThat(stats.get("categories")).hasSize(4);
     }
-
-    @Test
-    void adminCannotRateButSeesAndDeletesAllRatings() throws Exception {
-        ensureMenu(today());
-        MockHttpSession admin = admin();
-        long mealId = fetch("/api/menus/today", admin).get("dishes").get(0).get("mealId").asLong();
-
-        // admins moderate, they do not rate
-        mvc.perform(post("/api/meals/" + mealId + "/ratings").session(admin).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"score\":5,\"comment\":\"Admin yorumu\"}"))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value("Admins cannot rate or comment on meals"));
-
-        // "All Ratings" lists every student's rating, with or without a comment; students cannot open it
-        mvc.perform(get("/api/admin/ratings").session(newStudent())).andExpect(status().isForbidden());
-        JsonNode all = fetch("/api/admin/ratings?limit=1000", admin);
-        assertThat(all.size()).isGreaterThan(fetch("/api/admin/comments?limit=200", admin).size());
-        assertThat(all.get(0).get("authorEmail").asText()).isNotBlank();
-
-        // the admin can delete any student's whole rating
-        long ratingId = all.get(0).get("id").asLong();
-        mvc.perform(delete("/api/ratings/" + ratingId).session(admin)).andExpect(status().isOk());
-        assertThat(fetch("/api/admin/ratings?limit=1000", admin).size()).isEqualTo(all.size() - 1);
-    }
 }
